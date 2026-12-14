@@ -1,0 +1,20 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Pamela y Salvador//Boda 2027//ES
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:boda-pamela-salvador-20270314@xiluix666.github.io
+DTSTAMP:20261214T160000Z
+DTSTART:20270314T213000Z
+DTEND:20270315T060000Z
+SUMMARY:Boda de Pamela & Salvador
+DESCRIPTION:Ceremonia Religiosa 3:30 PM en María Reina del Palomar (Del Valle de Santana 283\, El Palomar\, Jal.).\nRecepción de Gala 5:00 PM en Hacienda La Aurora\, Pueblo de San Sebastián #220\, San Pedro Tlaquepaque\, Jal.\nVestimenta Formal (Caballeros: Traje Formal Oscuro; evitar rojo\, blanco y beige). Evento exclusivo para adultos.
+LOCATION:Hacienda La Aurora\, Pueblo de San Sebastián #220\, San Pedro Tlaquepaque\, Jal.\, México
+BEGIN:VALARM
+TRIGGER:-P1D
+ACTION:DISPLAY
+DESCRIPTION:Mañana es la boda de Pamela & Salvador
+END:VALARM
+END:VEVENT
+END:VCALENDAR
