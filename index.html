@@ -874,7 +874,7 @@
                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                     <line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
                   </svg>
-                  Publicar Deseo
+                  Enviar Deseo
                 </button>
               </div>
             </form>
@@ -1309,18 +1309,8 @@
         }
       });
 
-      /* 9. LIBRO DE BUENOS DESEOS */
-      const defaultWishes = [
-        {
-          name: 'Familia Ramírez González',
-          text: 'Hija querida, que la bendición de Dios sea siempre el pilar de su nuevo hogar. Nuestro amor los acompaña hoy y siempre.'
-        },
-        {
-          name: 'Luis & Julieta (Padrinos)',
-          text: 'Es un honor ser testigos de su fe y su amor. Que la luz de este día ilumine cada paso de su matrimonio.'
-        }
-      ];
-
+      /* 9. LIBRO DE BUENOS DESEOS (SIN EJEMPLOS + ENVÍO DIRECTO POR WHATSAPP) */
+      const WISHES_ENDPOINT = ''; // Opcional: URL de Google Apps Script para guardar automáticamente en Google Sheets
       const poeticWishes = [
         'Que Dios bendiga su unión hoy y siempre, y que cada amanecer juntos fortalezca el amor que hoy celebramos con tanto honor.',
         'Pamela y Salvador, que su hogar sea siempre refugio de paz, complicidad infinita y alegría serena en cada capítulo de su vida.',
@@ -1330,24 +1320,47 @@
       ];
       let poeticIndex = 0;
 
-      let wishes = defaultWishes.slice();
+      let wishes = [];
       try {
-        const saved = localStorage.getItem('ps_wedding_wishes_2027');
+        const saved = localStorage.getItem('ps_wedding_wishes_2027_v2');
         if (saved) wishes = JSON.parse(saved);
       } catch (e) {}
 
       const wishesWall = document.getElementById('wishes-wall');
       function renderWishes() {
+        if (!wishes.length) {
+          wishesWall.innerHTML = `
+            <div class="bg-white/65 p-6 rounded-2xl border border-dashed text-center" style="border-color: rgba(166, 146, 125, 0.45);">
+              <p class="font-serif-editorial italic text-base text-[#5a564d] leading-relaxed">
+                Tus palabras formarán parte del Libro de Buenos Deseos de Pamela &amp; Salvador. Escribe tu dedicatoria y envíasela directamente.
+              </p>
+            </div>`;
+          return;
+        }
         wishesWall.innerHTML = wishes
-          .map(
-            (w) => `
-          <div class="bg-white/82 p-4 rounded-2xl border text-left shadow-sm" style="border-color: rgba(166, 146, 125, 0.28);">
-            <p class="font-serif-editorial italic text-base text-[#3b3831] leading-relaxed">“${w.text.replace(/</g, '&lt;')}”</p>
-            <p class="font-sans-clean text-[9px] tracking-widest uppercase mt-2 text-right" style="color: var(--olive);">
-              &mdash; ${w.name.replace(/</g, '&lt;')}
-            </p>
-          </div>`
-          )
+          .map((w) => {
+            const safeText = w.text.replace(/</g, '&lt;');
+            const safeName = w.name.replace(/</g, '&lt;');
+            const waText = encodeURIComponent(
+              `Libro de Buenos Deseos — Boda Pamela & Salvador:
+
+"${w.text}"
+— ${w.name}`
+            );
+            return `
+              <div class="bg-white/88 p-4 rounded-2xl border text-left shadow-sm" style="border-color: rgba(166, 146, 125, 0.32);">
+                <p class="font-serif-editorial italic text-base text-[#3b3831] leading-relaxed">“${safeText}”</p>
+                <div class="flex items-center justify-between gap-2 mt-3 pt-2 border-t" style="border-color: rgba(166, 146, 125, 0.18);">
+                  <a href="https://wa.me/526143985224?text=${waText}" target="_blank" rel="noopener noreferrer"
+                     class="font-sans-clean text-[9px] tracking-[0.18em] uppercase underline underline-offset-4 hover:opacity-80" style="color: var(--gold);">
+                    Enviar por WhatsApp
+                  </a>
+                  <p class="font-sans-clean text-[9px] tracking-widest uppercase" style="color: var(--olive);">
+                    &mdash; ${safeName}
+                  </p>
+                </div>
+              </div>`;
+          })
           .join('');
       }
       renderWishes();
@@ -1365,16 +1378,32 @@
         const msgEl = document.getElementById('guest-message');
         const text = msgEl.value.trim();
         if (!text) return;
-        wishes.unshift({
-          name: nameEl.value.trim() || 'Invitado de Honor',
-          text
-        });
+        const name = nameEl.value.trim() || 'Invitado de Honor';
+        wishes.unshift({ name, text });
         try {
-          localStorage.setItem('ps_wedding_wishes_2027', JSON.stringify(wishes));
+          localStorage.setItem('ps_wedding_wishes_2027_v2', JSON.stringify(wishes));
         } catch (err) {}
+
+        if (WISHES_ENDPOINT) {
+          fetch(WISHES_ENDPOINT, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name, text, date: new Date().toISOString() })
+          }).catch(() => {});
+        }
+
         nameEl.value = '';
         msgEl.value = '';
         renderWishes();
+
+        const waText = encodeURIComponent(
+          `Libro de Buenos Deseos — Boda Pamela & Salvador:
+
+"${text}"
+— ${name}`
+        );
+        window.open(`https://wa.me/526143985224?text=${waText}`, '_blank', 'noopener,noreferrer');
       });
 
       /* 10. RSVP + WHATSAPP */
