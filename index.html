@@ -1042,15 +1042,6 @@
           </select>
         </div>
         <div>
-          <label for="rsvp-passes" class="font-sans-clean text-[9px] tracking-widest uppercase text-stone-500 block mb-1">Pases Confirmados (Adultos)</label>
-          <select id="rsvp-passes" class="w-full p-3 rounded-xl bg-[#faf8f4] border border-[#ddd5c9] font-serif-editorial text-base focus:outline-none focus:border-[#b8a164]">
-            <option value="1 Persona">1 Persona</option>
-            <option value="2 Personas" selected>2 Personas</option>
-            <option value="3 Personas">3 Personas</option>
-            <option value="4 Personas">4 Personas</option>
-          </select>
-        </div>
-        <div>
           <label for="rsvp-note" class="font-sans-clean text-[9px] tracking-widest uppercase text-stone-500 block mb-1">Restricción alimentaria o nota (opcional)</label>
           <input id="rsvp-note" type="text" placeholder="Ej. Menú vegetariano, sin mariscos..."
                  class="w-full p-3 rounded-xl bg-[#faf8f4] border border-[#ddd5c9] font-serif-editorial italic text-base focus:outline-none focus:border-[#b8a164]" />
@@ -1411,17 +1402,15 @@
         e.preventDefault();
         const name = document.getElementById('rsvp-name').value.trim();
         const attendance = document.getElementById('rsvp-attendance').value;
-        const passes = document.getElementById('rsvp-passes').value;
         const note = document.getElementById('rsvp-note').value.trim();
 
         const summary = document.getElementById('rsvp-summary');
-        summary.textContent = `${name}, hemos registrado su respuesta: "${attendance}" (${passes}). Será un honor compartir este día tan especial.`;
+        summary.textContent = `${name}, hemos registrado su respuesta: "${attendance}". Será un honor compartir este día tan especial.`;
 
         const waMsg = encodeURIComponent(
           `¡Hola! Confirmo asistencia para la boda de Pamela & Salvador (14 de Marzo 2027).\n` +
             `• Nombre: ${name}\n` +
-            `• Respuesta: ${attendance}\n` +
-            `• Pases (Adultos): ${passes}` +
+            `• Respuesta: ${attendance}` +
             (note ? `\n• Nota: ${note}` : '')
         );
         document.getElementById('rsvp-whatsapp-link').href = `https://wa.me/526143985224?text=${waMsg}`;
