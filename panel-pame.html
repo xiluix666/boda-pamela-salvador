@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Panel de Pamela — Invitaciones Personalizadas | P &amp; S</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <!-- SheetJS para leer y exportar archivos reales de Excel (.xlsx / .xls / .csv) 100% en el navegador -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Great+Vibes&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --sand: #d6cdc1;
+      --sand-light: #ebe6df;
+      --paper: #f7f4ee;
+      --stone: #a6927d;
+      --moss: #7a8c6b;
+      --olive: #4d533c;
+      --ebony: #26281d;
+      --gold: #b8a164;
+      --gold-light: #d6c289;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background-color: var(--sand-light);
+      color: var(--ebony);
+      font-family: 'Montserrat', system-ui, -apple-system, sans-serif;
+    }
+    .font-script { font-family: 'Great Vibes', cursive; }
+    .font-serif-editorial { font-family: 'Cormorant Garamond', Georgia, serif; }
+    .font-sans-clean { font-family: 'Montserrat', system-ui, sans-serif; }
+
+    .tab-btn.active {
+      background-color: var(--olive);
+      color: #ffffff;
+      border-color: var(--olive);
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+
+  <!-- =========================================================================
+       PANTALLA DE ACCESO CON PIN (1904)
+       ========================================================================= -->
+  <div id="pin-screen" class="fixed inset-0 z-50 flex items-center justify-center p-5" style="background-color: var(--ebony);">
+    <div class="w-full max-w-sm rounded-3xl border p-8 text-center shadow-2xl" style="background-color: #2f3225; border-color: rgba(184, 161, 100, 0.4);">
+      <p class="font-sans-clean text-[9px] tracking-[0.42em] uppercase text-[#c7beb1] mb-1">Acceso Privado</p>
+      <h1 class="font-script text-5xl mb-1" style="color: var(--gold-light);">Panel de Pamela</h1>
+      <p class="font-serif-editorial italic text-base text-[#d6cdc1] mb-6">
+        Generador de invitaciones personalizadas P &amp; S
+      </p>
+
+      <form id="pin-form" class="space-y-4">
+        <input id="pin-input" type="password" inputmode="numeric" maxlength="4" autocomplete="off"
+               placeholder="Ingresa el PIN de 4 dígitos"
+               class="w-full text-center tracking-[0.5em] text-xl py-3.5 px-4 rounded-2xl bg-[#24261d] border text-white placeholder:tracking-normal placeholder:text-xs placeholder:text-[#8f897b] focus:outline-none focus:border-[#d6c289]"
+               style="border-color: rgba(184, 161, 100, 0.35);" />
+        <p id="pin-error" class="hidden text-xs text-[#f2a6a6]">PIN incorrecto. Intenta de nuevo.</p>
+        <button type="submit"
+                class="w-full py-3.5 rounded-full font-sans-clean text-[11px] tracking-[0.28em] uppercase font-semibold transition-opacity hover:opacity-95"
+                style="background-color: var(--gold-light); color: var(--ebony);">
+          Entrar al Panel
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       CONTENIDO PRINCIPAL DEL PANEL DE PAMELA
+       ========================================================================= -->
+  <div id="panel-app" class="hidden min-h-screen flex flex-col">
+    <!-- Header -->
+    <header class="py-6 px-5 sm:px-8 border-b" style="background-color: var(--ebony); border-color: rgba(184, 161, 100, 0.3);">
+      <div class="max-w-5xl mx-auto flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <p class="font-sans-clean text-[9px] tracking-[0.4em] uppercase text-[#a6927d]">Boda Pamela &amp; Salvador &bull; 14 Marzo 2027</p>
+          <h1 class="font-script text-4xl sm:text-5xl leading-tight" style="color: var(--gold-light);">Panel de Invitados</h1>
+        </div>
+        <div class="flex items-center gap-2.5">
+          <a href="https://xiluix666.github.io/boda-pamela-salvador/" target="_blank" rel="noopener noreferrer"
+             class="px-4 py-2 rounded-full border text-[10px] tracking-[0.2em] uppercase text-[#ebe6df] hover:bg-white/10 transition-colors"
+             style="border-color: rgba(184, 161, 100, 0.45);">
+            Ver Invitación Base
+          </a>
+          <button type="button" id="logout-btn"
+                  class="px-4 py-2 rounded-full text-[10px] tracking-[0.2em] uppercase text-[#c7beb1] hover:text-white transition-colors">
+            Salir
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-8 py-8 space-y-6">
+
+      <!-- Selector de Modo (Individual vs. Excel Masivo) -->
+      <div class="flex flex-wrap gap-3">
+        <button type="button" id="tab-single" class="tab-btn active flex-1 sm:flex-none px-6 py-3 rounded-full border text-[11px] tracking-[0.22em] uppercase font-medium transition-colors"
+                style="border-color: rgba(77, 83, 60, 0.35);">
+          1. Invitado Individual
+        </button>
+        <button type="button" id="tab-excel" class="tab-btn flex-1 sm:flex-none px-6 py-3 rounded-full border bg-white text-[11px] tracking-[0.22em] uppercase font-medium transition-colors"
+                style="border-color: rgba(77, 83, 60, 0.35); color: var(--olive);">
+          2. Lista Masiva (Excel)
+        </button>
+      </div>
+
+      <!-- Mensaje de WhatsApp personalizable (aplica a ambos modos) -->
+      <details class="bg-white/85 rounded-2xl border p-4 sm:p-5 shadow-sm" style="border-color: rgba(166, 146, 125, 0.35);">
+        <summary class="cursor-pointer font-sans-clean text-[11px] tracking-[0.22em] uppercase font-semibold flex items-center justify-between" style="color: var(--olive);">
+          <span>Personalizar mensaje de WhatsApp (opcional)</span>
+          <span class="text-xs opacity-60">Editar</span>
+        </summary>
+        <div class="mt-4 space-y-2">
+          <p class="text-xs text-[#5a564d]">
+            Puedes usar <code class="px-1.5 py-0.5 rounded bg-[#ebe6df]">{nombre}</code>, <code class="px-1.5 py-0.5 rounded bg-[#ebe6df]">{pases}</code> y <code class="px-1.5 py-0.5 rounded bg-[#ebe6df]">{link}</code>.
+          </p>
+          <textarea id="wa-template" rows="4"
+                    class="w-full p-3 rounded-xl bg-[#faf8f4] border border-[#ddd5c9] text-sm focus:outline-none focus:border-[#b8a164]">¡Hola {nombre}! Con mucha ilusión te compartimos la invitación a nuestra boda (Pamela &amp; Salvador, 14 de Marzo 2027). Hemos reservado {pases} en tu honor. Toca el sello para abrirla:
+{link}</textarea>
+        </div>
+      </details>
+
+      <!-- =====================================================================
+           PESTAÑA 1: INVITADO INDIVIDUAL
+           ===================================================================== -->
+      <section id="view-single" class="bg-white/90 rounded-3xl border p-6 sm:p-8 shadow-sm space-y-6" style="border-color: rgba(166, 146, 125, 0.35);">
+        <div>
+          <h2 class="font-serif-editorial text-2xl sm:text-3xl font-semibold" style="color: var(--ebony);">Crear enlace personalizado</h2>
+          <p class="text-xs sm:text-sm text-[#5a564d] mt-1">Escribe el nombre tal como quieres que aparezca debajo del sobre y el número de pases asignados.</p>
+        </div>
+
+        <form id="single-form" class="grid grid-cols-1 sm:grid-cols-12 gap-4 items-end">
+          <div class="sm:col-span-6">
+            <label for="single-name" class="block text-[10px] tracking-[0.22em] uppercase mb-1.5 font-medium" style="color: var(--olive);">Nombre del Invitado o Familia *</label>
+            <input id="single-name" required type="text" placeholder="Ej. Familia Mendoza González"
+                   class="w-full p-3.5 rounded-xl bg-[#faf8f4] border border-[#ddd5c9] text-sm focus:outline-none focus:border-[#b8a164]" />
+          </div>
+          <div class="sm:col-span-2">
+            <label for="single-passes" class="block text-[10px] tracking-[0.22em] uppercase mb-1.5 font-medium" style="color: var(--olive);">Pases *</label>
+            <input id="single-passes" required type="number" min="1" max="20" value="2"
+                   class="w-full p-3.5 rounded-xl bg-[#faf8f4] border border-[#ddd5c9] text-sm focus:outline-none focus:border-[#b8a164]" />
+          </div>
+          <div class="sm:col-span-4">
+            <label for="single-phone" class="block text-[10px] tracking-[0.22em] uppercase mb-1.5 font-medium" style="color: var(--olive);">WhatsApp (opcional)</label>
+            <input id="single-phone" type="tel" placeholder="Ej. 33 1234 5678"
+                   class="w-full p-3.5 rounded-xl bg-[#faf8f4] border border-[#ddd5c9] text-sm focus:outline-none focus:border-[#b8a164]" />
+          </div>
+          <div class="sm:col-span-12">
+            <button type="submit"
+                    class="w-full sm:w-auto px-8 py-3.5 rounded-full text-white text-[11px] tracking-[0.24em] uppercase font-medium shadow-md hover:opacity-95 transition-opacity"
+                    style="background-color: var(--olive);">
+              Generar Enlace Personalizado
+            </button>
+          </div>
+        </form>
+
+        <!-- Resultado individual -->
+        <div id="single-result" class="hidden rounded-2xl border p-5 space-y-4" style="background-color: var(--paper); border-color: rgba(184, 161, 100, 0.55);">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div>
+              <p class="text-[10px] tracking-[0.24em] uppercase" style="color: var(--stone);">Vista previa de portada</p>
+              <p id="single-preview-label" class="font-serif-editorial text-xl font-semibold" style="color: var(--ebony);"></p>
+            </div>
+            <span id="single-preview-passes" class="inline-block self-start sm:self-auto px-3 py-1 rounded-full text-[10px] tracking-widest uppercase font-semibold" style="background-color: var(--olive); color: var(--gold-light);"></span>
+          </div>
+
+          <div>
+            <label class="block text-[10px] tracking-[0.2em] uppercase mb-1 text-[#5a564d]">Enlace protegido listo para compartir</label>
+            <input id="single-link-output" type="text" readonly
+                   class="w-full p-3 rounded-xl bg-white border border-[#ddd5c9] text-xs font-mono text-[#26281d] select-all" />
+          </div>
+
+          <div class="flex flex-wrap gap-2.5">
+            <button type="button" id="single-copy-btn"
+                    class="px-5 py-2.5 rounded-full text-white text-[10px] tracking-[0.22em] uppercase font-medium"
+                    style="background-color: var(--olive);">
+              Copiar Enlace
+            </button>
+            <a id="single-open-btn" href="#" target="_blank" rel="noopener noreferrer"
+               class="px-5 py-2.5 rounded-full border bg-white text-[10px] tracking-[0.22em] uppercase font-medium"
+               style="border-color: var(--gold); color: var(--ebony);">
+              Abrir Vista Previa
+            </a>
+            <a id="single-wa-btn" href="#" target="_blank" rel="noopener noreferrer"
+               class="px-5 py-2.5 rounded-full text-white text-[10px] tracking-[0.22em] uppercase font-medium"
+               style="background-color: #2f6b48;">
+              Enviar por WhatsApp
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================================
+           PESTAÑA 2: CARGA MASIVA DESDE EXCEL (.xlsx / .csv)
+           ===================================================================== -->
+      <section id="view-excel" class="hidden space-y-6">
+        <div class="bg-white/90 rounded-3xl border p-6 sm:p-8 shadow-sm space-y-5" style="border-color: rgba(166, 146, 125, 0.35);">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+              <h2 class="font-serif-editorial text-2xl sm:text-3xl font-semibold" style="color: var(--ebony);">Cargar lista desde Excel</h2>
+              <p class="text-xs sm:text-sm text-[#5a564d] mt-1">
+                Tu archivo se procesa <strong>100% en tu dispositivo</strong> (no se sube a ningún servidor). Columnas recomendadas: <strong>Nombre</strong>, <strong>Pases</strong> y <strong>Telefono</strong> (opcional).
+              </p>
+            </div>
+            <button type="button" id="download-template-btn"
+                    class="self-start sm:self-auto px-5 py-2.5 rounded-full border bg-[#faf8f4] text-[10px] tracking-[0.2em] uppercase font-medium hover:bg-[#ebe6df] transition-colors"
+                    style="border-color: var(--gold); color: var(--olive);">
+              Descargar Plantilla Excel
+            </button>
+          </div>
+
+          <label for="excel-file-input"
+                 class="block w-full border-2 border-dashed rounded-2xl p-8 text-center cursor-pointer transition-colors hover:bg-[#faf8f4]"
+                 style="border-color: rgba(184, 161, 100, 0.65);">
+            <p class="font-serif-editorial text-xl font-semibold mb-1" style="color: var(--olive);">
+              Toca aquí para seleccionar tu archivo Excel (.xlsx) o CSV
+            </p>
+            <p class="text-xs text-[#6d675c]">
+              Al cargarlo se generarán automáticamente todos los enlaces personalizados y podrás descargar el Excel actualizado.
+            </p>
+            <input id="excel-file-input" type="file" accept=".xlsx,.xls,.csv" class="hidden" />
+          </label>
+        </div>
+
+        <!-- Tabla de resultados masivos -->
+        <div id="bulk-results-section" class="hidden bg-white/92 rounded-3xl border p-5 sm:p-7 shadow-sm space-y-5" style="border-color: rgba(166, 146, 125, 0.35);">
+          <!-- Contadores + Exportar Excel -->
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b" style="border-color: rgba(166, 146, 125, 0.25);">
+            <div class="flex flex-wrap gap-3 text-xs">
+              <span class="px-3.5 py-1.5 rounded-full bg-[#f5f1ea] font-medium">Invitaciones: <strong id="stat-guests">0</strong></span>
+              <span class="px-3.5 py-1.5 rounded-full bg-[#f5f1ea] font-medium">Total Pases: <strong id="stat-passes">0</strong></span>
+              <span class="px-3.5 py-1.5 rounded-full bg-[#e9efe6] text-[#3b4a30] font-medium">Enviadas: <strong id="stat-sent">0</strong></span>
+            </div>
+
+            <div class="flex flex-wrap gap-2.5">
+              <button type="button" id="export-excel-btn"
+                      class="px-6 py-2.5 rounded-full text-white text-[10px] tracking-[0.22em] uppercase font-medium shadow-sm hover:opacity-95"
+                      style="background-color: var(--olive);">
+                Descargar Excel con Links (.xlsx)
+              </button>
+              <button type="button" id="clear-list-btn"
+                      class="px-4 py-2.5 rounded-full border text-[10px] tracking-[0.2em] uppercase text-[#7a4242] hover:bg-red-50"
+                      style="border-color: rgba(122, 66, 66, 0.35);">
+                Limpiar Lista
+              </button>
+            </div>
+          </div>
+
+          <!-- Buscador -->
+          <div>
+            <input id="bulk-search" type="text" placeholder="Buscar invitado por nombre..."
+                   class="w-full sm:max-w-sm p-3 rounded-xl bg-[#faf8f4] border border-[#ddd5c9] text-sm focus:outline-none focus:border-[#b8a164]" />
+          </div>
+
+          <!-- Lista responsiva -->
+          <div id="bulk-table-container" class="space-y-3"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const ACCESS_PIN = '1904';
+      const BASE_URL = 'https://xiluix666.github.io/boda-pamela-salvador/';
+      const STORAGE_LIST_KEY = 'pame_panel_guests_2027_v1';
+
+      /* -----------------------------------------------------------------------
+         1. CONTROL DE ACCESO CON PIN (1904)
+         ----------------------------------------------------------------------- */
+      const pinScreen = document.getElementById('pin-screen');
+      const panelApp = document.getElementById('panel-app');
+      const pinForm = document.getElementById('pin-form');
+      const pinInput = document.getElementById('pin-input');
+      const pinError = document.getElementById('pin-error');
+
+      function unlockPanel() {
+        pinScreen.classList.add('hidden');
+        panelApp.classList.remove('hidden');
+      }
+
+      if (sessionStorage.getItem('pame_panel_unlocked') === '1') {
+        unlockPanel();
+      }
+
+      pinForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (pinInput.value.trim() === ACCESS_PIN) {
+          sessionStorage.setItem('pame_panel_unlocked', '1');
+          pinError.classList.add('hidden');
+          unlockPanel();
+        } else {
+          pinError.classList.remove('hidden');
+          pinInput.value = '';
+          pinInput.focus();
+        }
+      });
+
+      document.getElementById('logout-btn').addEventListener('click', () => {
+        sessionStorage.removeItem('pame_panel_unlocked');
+        pinInput.value = '';
+        panelApp.classList.add('hidden');
+        pinScreen.classList.remove('hidden');
+      });
+
+      /* -----------------------------------------------------------------------
+         2. CODIFICACIÓN PROTEGIDA (?p=...) COMPATIBLE CON ACENTOS Y Ñ
+         ----------------------------------------------------------------------- */
+      function encodeGuestToken(name, passes) {
+        const cleanName = String(name || '').trim().replace(/\|/g, ' ');
+        const cleanPasses = Math.max(1, Math.min(20, parseInt(passes, 10) || 1));
+        const raw = `${cleanName}|${cleanPasses}`;
+        const bytes = new TextEncoder().encode(raw);
+        let binary = '';
+        bytes.forEach((b) => { binary += String.fromCharCode(b); });
+        return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      }
+
+      function buildGuestLink(name, passes) {
+        return `${BASE_URL}?p=${encodeGuestToken(name, passes)}`;
+      }
+
+      function formatPhoneForWa(phone) {
+        const digits = String(phone || '').replace(/\D/g, '');
+        if (!digits) return '';
+        if (digits.length === 10) return '52' + digits;
+        return digits;
+      }
+
+      function buildWaMessage(name, passes, link) {
+        const tpl = document.getElementById('wa-template').value;
+        const pLabel = Number(passes) === 1 ? '1 lugar' : `${passes} lugares`;
+        return tpl
+          .replace(/\{nombre\}/gi, name)
+          .replace(/\{pases\}/gi, pLabel)
+          .replace(/\{link\}/gi, link);
+      }
+
+      function buildWaUrl(phone, name, passes, link) {
+        const cleanPhone = formatPhoneForWa(phone);
+        const text = encodeURIComponent(buildWaMessage(name, passes, link));
+        return cleanPhone
+          ? `https://wa.me/${cleanPhone}?text=${text}`
+          : `https://wa.me/?text=${text}`;
+      }
+
+      async function copyText(text, btn, originalLabel) {
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(text);
+          } else {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+          }
+          if (btn) {
+            btn.textContent = '✓ Copiado';
+            setTimeout(() => { btn.textContent = originalLabel; }, 2000);
+          }
+        } catch (err) {}
+      }
+
+      /* -----------------------------------------------------------------------
+         3. PESTAÑAS
+         ----------------------------------------------------------------------- */
+      const tabSingle = document.getElementById('tab-single');
+      const tabExcel = document.getElementById('tab-excel');
+      const viewSingle = document.getElementById('view-single');
+      const viewExcel = document.getElementById('view-excel');
+
+      function switchTab(mode) {
+        const isSingle = mode === 'single';
+        tabSingle.classList.toggle('active', isSingle);
+        tabExcel.classList.toggle('active', !isSingle);
+        tabSingle.classList.toggle('bg-white', !isSingle);
+        tabExcel.classList.toggle('bg-white', isSingle);
+        viewSingle.classList.toggle('hidden', !isSingle);
+        viewExcel.classList.toggle('hidden', isSingle);
+      }
+      tabSingle.addEventListener('click', () => switchTab('single'));
+      tabExcel.addEventListener('click', () => switchTab('excel'));
+
+      /* -----------------------------------------------------------------------
+         4. MODO 1: INVITADO INDIVIDUAL
+         ----------------------------------------------------------------------- */
+      document.getElementById('single-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = document.getElementById('single-name').value.trim();
+        const passes = Math.max(1, Math.min(20, parseInt(document.getElementById('single-passes').value, 10) || 1));
+        const phone = document.getElementById('single-phone').value.trim();
+        if (!name) return;
+
+        const link = buildGuestLink(name, passes);
+        document.getElementById('single-preview-label').textContent = name;
+        document.getElementById('single-preview-passes').textContent =
+          passes === 1 ? '1 Persona' : `${passes} Personas`;
+        document.getElementById('single-link-output').value = link;
+        document.getElementById('single-open-btn').href = link;
+        document.getElementById('single-wa-btn').href = buildWaUrl(phone, name, passes, link);
+        document.getElementById('single-result').classList.remove('hidden');
+      });
+
+      document.getElementById('single-copy-btn').addEventListener('click', (e) => {
+        const link = document.getElementById('single-link-output').value;
+        if (link) copyText(link, e.currentTarget, 'Copiar Enlace');
+      });
+
+      /* -----------------------------------------------------------------------
+         5. MODO 2: CARGA MASIVA DESDE EXCEL / CSV
+         ----------------------------------------------------------------------- */
+      let guestList = [];
+      try {
+        const saved = localStorage.getItem(STORAGE_LIST_KEY);
+        if (saved) guestList = JSON.parse(saved);
+      } catch (e) {}
+
+      function saveGuestList() {
+        try {
+          localStorage.setItem(STORAGE_LIST_KEY, JSON.stringify(guestList));
+        } catch (e) {}
+      }
+
+      function normalizeKey(k) {
+        return String(k || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+      }
+
+      function parseRowsToGuests(rows) {
+        const parsed = [];
+        rows.forEach((row) => {
+          const keys = Object.keys(row);
+          let name = '';
+          let passes = 2;
+          let phone = '';
+
+          keys.forEach((k) => {
+            const nk = normalizeKey(k);
+            const val = row[k];
+            if (!name && (nk.includes('nombre') || nk.includes('invitado') || nk.includes('familia') || nk === 'name')) {
+              name = String(val || '').trim();
+            } else if (nk.includes('pase') || nk.includes('persona') || nk.includes('lugar') || nk.includes('boleto') || nk.includes('adulto') || nk === 'guests') {
+              const n = parseInt(val, 10);
+              if (Number.isFinite(n) && n > 0) passes = Math.min(20, n);
+            } else if (nk.includes('tel') || nk.includes('whats') || nk.includes('cel') || nk.includes('phone')) {
+              phone = String(val || '').trim();
+            }
+          });
+
+          if (name) {
+            parsed.push({
+              id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+              name,
+              passes,
+              phone,
+              link: buildGuestLink(name, passes),
+              sent: false
+            });
+          }
+        });
+        return parsed;
+      }
+
+      function parseSimpleCSV(text) {
+        const lines = text.split(/\r?\n/).filter((l) => l.trim());
+        if (lines.length < 2) return [];
+        const sep = lines[0].includes(';') ? ';' : ',';
+        const headers = lines[0].split(sep).map((h) => h.replace(/^"|"$/g, '').trim());
+        return lines.slice(1).map((line) => {
+          const cols = line.split(sep).map((c) => c.replace(/^"|"$/g, '').trim());
+          const obj = {};
+          headers.forEach((h, i) => { obj[h] = cols[i] || ''; });
+          return obj;
+        });
+      }
+
+      const bulkResultsSection = document.getElementById('bulk-results-section');
+      const bulkTableContainer = document.getElementById('bulk-table-container');
+      const bulkSearch = document.getElementById('bulk-search');
+
+      function renderBulkList() {
+        if (!guestList.length) {
+          bulkResultsSection.classList.add('hidden');
+          return;
+        }
+        bulkResultsSection.classList.remove('hidden');
+
+        const query = bulkSearch.value.trim().toLowerCase();
+        const filtered = guestList.filter((g) => g.name.toLowerCase().includes(query));
+
+        document.getElementById('stat-guests').textContent = guestList.length;
+        document.getElementById('stat-passes').textContent = guestList.reduce((acc, g) => acc + (Number(g.passes) || 1), 0);
+        document.getElementById('stat-sent').textContent = guestList.filter((g) => g.sent).length;
+
+        bulkTableContainer.innerHTML = filtered
+          .map((g) => {
+            const safeName = g.name.replace(/</g, '&lt;');
+            const safePhone = (g.phone || '').replace(/</g, '&lt;');
+            const waUrl = buildWaUrl(g.phone, g.name, g.passes, g.link);
+            return `
+              <div class="rounded-2xl border p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3 transition-colors ${g.sent ? 'bg-[#f1f5ee]' : 'bg-[#faf8f4]'}"
+                   style="border-color: ${g.sent ? 'rgba(122, 140, 107, 0.5)' : 'rgba(166, 146, 125, 0.3)'};">
+                <div class="min-w-0 flex-1">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <p class="font-serif-editorial text-lg font-semibold" style="color: var(--ebony);">${safeName}</p>
+                    <span class="px-2.5 py-0.5 rounded-full text-[10px] tracking-wider uppercase font-semibold" style="background-color: var(--sand-light); color: var(--olive);">
+                      ${g.passes === 1 ? '1 Persona' : `${g.passes} Personas`}
+                    </span>
+                    ${safePhone ? `<span class="text-[11px] text-[#6d675c]">${safePhone}</span>` : ''}
+                  </div>
+                  <p class="text-[11px] font-mono text-[#6d675c] truncate mt-1">${g.link}</p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2 shrink-0">
+                  <button type="button" data-copy-id="${g.id}"
+                          class="px-3.5 py-2 rounded-full border bg-white text-[10px] tracking-[0.18em] uppercase font-medium hover:bg-[#ebe6df]"
+                          style="border-color: var(--stone); color: var(--ebony);">
+                    Copiar
+                  </button>
+                  <a href="${g.link}" target="_blank" rel="noopener noreferrer"
+                     class="px-3.5 py-2 rounded-full border bg-white text-[10px] tracking-[0.18em] uppercase font-medium hover:bg-[#ebe6df]"
+                     style="border-color: var(--gold); color: var(--olive);">
+                    Ver
+                  </a>
+                  <a href="${waUrl}" target="_blank" rel="noopener noreferrer" data-wa-id="${g.id}"
+                     class="px-4 py-2 rounded-full text-white text-[10px] tracking-[0.18em] uppercase font-medium"
+                     style="background-color: #2f6b48;">
+                    WhatsApp
+                  </a>
+                  <label class="inline-flex items-center gap-1.5 pl-1 text-[10px] tracking-wider uppercase cursor-pointer select-none" style="color: var(--olive);">
+                    <input type="checkbox" data-sent-id="${g.id}" ${g.sent ? 'checked' : ''} class="accent-[#4d533c] w-4 h-4" />
+                    Enviado
+                  </label>
+                </div>
+              </div>`;
+          })
+          .join('');
+
+        // Wire row actions
+        bulkTableContainer.querySelectorAll('[data-copy-id]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const g = guestList.find((x) => x.id === btn.getAttribute('data-copy-id'));
+            if (g) copyText(g.link, btn, 'Copiar');
+          });
+        });
+        bulkTableContainer.querySelectorAll('[data-wa-id]').forEach((a) => {
+          a.addEventListener('click', () => {
+            const g = guestList.find((x) => x.id === a.getAttribute('data-wa-id'));
+            if (g && !g.sent) {
+              g.sent = true;
+              saveGuestList();
+              setTimeout(renderBulkList, 250);
+            }
+          });
+        });
+        bulkTableContainer.querySelectorAll('[data-sent-id]').forEach((chk) => {
+          chk.addEventListener('change', () => {
+            const g = guestList.find((x) => x.id === chk.getAttribute('data-sent-id'));
+            if (g) {
+              g.sent = chk.checked;
+              saveGuestList();
+              renderBulkList();
+            }
+          });
+        });
+      }
+      renderBulkList();
+
+      bulkSearch.addEventListener('input', renderBulkList);
+
+      // Subir archivo Excel / CSV
+      document.getElementById('excel-file-input').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+
+        const isCsv = file.name.toLowerCase().endsWith('.csv');
+        const reader = new FileReader();
+
+        reader.onload = (ev) => {
+          try {
+            let rows = [];
+            if (typeof XLSX !== 'undefined' && !isCsv) {
+              const data = new Uint8Array(ev.target.result);
+              const wb = XLSX.read(data, { type: 'array' });
+              const firstSheet = wb.Sheets[wb.SheetNames[0]];
+              rows = XLSX.utils.sheet_to_json(firstSheet, { defval: '' });
+            } else if (typeof XLSX !== 'undefined' && isCsv) {
+              const wb = XLSX.read(ev.target.result, { type: 'string' });
+              const firstSheet = wb.Sheets[wb.SheetNames[0]];
+              rows = XLSX.utils.sheet_to_json(firstSheet, { defval: '' });
+            } else {
+              rows = parseSimpleCSV(ev.target.result);
+            }
+
+            const imported = parseRowsToGuests(rows);
+            if (!imported.length) {
+              alert('No se encontraron filas con columna "Nombre". Revisa la plantilla de ejemplo.');
+              return;
+            }
+            guestList = imported;
+            saveGuestList();
+            renderBulkList();
+          } catch (err) {
+            alert('No se pudo leer el archivo. Verifica que sea un Excel (.xlsx) o CSV válido.');
+          }
+        };
+
+        if (isCsv) reader.readAsText(file, 'utf-8');
+        else reader.readAsArrayBuffer(file);
+        e.target.value = '';
+      });
+
+      // Descargar Plantilla Excel
+      document.getElementById('download-template-btn').addEventListener('click', () => {
+        const sample = [
+          { Nombre: 'Familia Mendoza González', Pases: 2, Telefono: '3312345678' },
+          { Nombre: 'Sr. Carlos Méndez y Esposa', Pases: 2, Telefono: '6141234567' },
+          { Nombre: 'Ana Sofía Torres', Pases: 1, Telefono: '' }
+        ];
+        if (typeof XLSX !== 'undefined') {
+          const ws = XLSX.utils.json_to_sheet(sample);
+          ws['!cols'] = [{ wch: 30 }, { wch: 10 }, { wch: 18 }];
+          const wb = XLSX.utils.book_new();
+          XLSX.utils.book_append_sheet(wb, ws, 'Invitados');
+          XLSX.writeFile(wb, 'Plantilla_Invitados_Pamela_y_Salvador.xlsx');
+        } else {
+          const csv = 'Nombre,Pases,Telefono\nFamilia Mendoza González,2,3312345678\nSr. Carlos Méndez y Esposa,2,6141234567\nAna Sofía Torres,1,\n';
+          const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = 'Plantilla_Invitados_Pamela_y_Salvador.csv';
+          a.click();
+        }
+      });
+
+      // Exportar Excel Actualizado con Links
+      document.getElementById('export-excel-btn').addEventListener('click', () => {
+        if (!guestList.length) return;
+        const exportData = guestList.map((g) => ({
+          Nombre: g.name,
+          Pases: g.passes,
+          Telefono: g.phone || '',
+          Enlace_Personalizado: g.link,
+          Mensaje_WhatsApp: buildWaMessage(g.name, g.passes, g.link),
+          Enviado: g.sent ? 'Sí' : 'Pendiente'
+        }));
+
+        if (typeof XLSX !== 'undefined') {
+          const ws = XLSX.utils.json_to_sheet(exportData);
+          ws['!cols'] = [{ wch: 28 }, { wch: 8 }, { wch: 16 }, { wch: 56 }, { wch: 60 }, { wch: 12 }];
+          const wb = XLSX.utils.book_new();
+          XLSX.utils.book_append_sheet(wb, ws, 'Invitados_Con_Links');
+          XLSX.writeFile(wb, 'Invitados_Pamela_y_Salvador_Con_Links.xlsx');
+        } else {
+          const headers = Object.keys(exportData[0]);
+          const lines = [headers.join(',')].concat(
+            exportData.map((r) => headers.map((h) => `"${String(r[h]).replace(/"/g, '""')}"`).join(','))
+          );
+          const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8' });
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = 'Invitados_Pamela_y_Salvador_Con_Links.csv';
+          a.click();
+        }
+      });
+
+      document.getElementById('clear-list-btn').addEventListener('click', () => {
+        if (confirm('¿Deseas limpiar la lista actual del panel?')) {
+          guestList = [];
+          saveGuestList();
+          renderBulkList();
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
